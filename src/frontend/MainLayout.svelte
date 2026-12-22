@@ -12,6 +12,8 @@
     import SettingsTabs from "./components/settings/SettingsTabs.svelte"
     import Projects from "./components/show/Projects.svelte"
     import ChurchStarters from "./components/show/ChurchStarters.svelte"
+    import ChurchPreview from "./components/show/ChurchPreview.svelte"
+    import StreamStudio from "./components/stream/StreamStudio.svelte"
     import Show from "./components/show/Show.svelte"
     import ShowTools from "./components/show/ShowTools.svelte"
     import StageLayouts from "./components/stage/StageLayouts.svelte"
@@ -22,6 +24,7 @@
 
     $: page = $activePage
     $: isWindows = !$currentWindow && $os.platform === "win32"
+    let streamStudioOpen = false
 
     let previousId = ""
     $: if ($activeShow?.id !== previousId) showOpened()
@@ -76,9 +79,11 @@
             {/if}
         </div>
 
-        <Resizeable id="rightPanel" let:width side="right">
-            <div class="right" class:row={width > DEFAULT_WIDTH * 1.8}>
+        <Resizeable id="rightPanel" defaultWidth={340} let:width side="right">
+            <div class="right" class:row={page !== "show" && width > DEFAULT_WIDTH * 1.8} class:show-workspace={page === "show"}>
                 {#if page === "show" && !$focusMode}
+                    <button class="stream-launch" on:click={() => (streamStudioOpen = true)}>● Stream studio</button>
+                    <ChurchPreview />
                     <div class="live-heading"><span /> LIVE OUTPUT <small>Output monitors</small></div>
                 {/if}
                 <Preview />
@@ -135,9 +140,24 @@
     {/if}
 
     <Tipbar />
+    {#if streamStudioOpen}
+        <StreamStudio on:close={() => (streamStudioOpen = false)} />
+    {/if}
 </div>
 
 <style>
+    .stream-launch {
+        margin: 8px 10px;
+        padding: 8px 10px;
+        border: 1px solid #465267;
+        background: #262d3b;
+        border-radius: 5px;
+        color: #eef1f7;
+        cursor: pointer;
+        flex: 0 0 auto;
+        text-align: start;
+    }
+    .stream-launch:hover { background: #333e50; }
     .live-heading {
         display: flex;
         align-items: center;
@@ -174,6 +194,7 @@
         position: relative;
 
         flex: 1;
+        min-width: 0;
         background-color: var(--primary-darker);
         overflow: auto;
 
@@ -193,6 +214,9 @@
     .right.row {
         flex-direction: row-reverse;
     }
+    .row > :global(#leftPanel), .row > :global(#rightPanel) { flex: 0 0 auto; }
+    .right.show-workspace { justify-content: flex-start; overflow-y: auto; }
+    .right.show-workspace :global(#previewArea) { flex: 0 0 auto; min-width: 0; width: 100%; }
 
     .right :global(.border) {
         border-top: 2px solid var(--primary-lighter);
@@ -206,5 +230,9 @@
     .right.row :global(.textfield .picker) {
         left: unset !important;
         right: 0;
+    }
+    @media (max-width: 1100px) {
+        .row > :global(#leftPanel) { max-width: 24vw; }
+        .row > :global(#rightPanel) { max-width: 34vw; }
     }
 </style>

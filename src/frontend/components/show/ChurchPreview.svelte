@@ -1,100 +1,85 @@
 <script lang="ts">
-    import { createEventDispatcher } from "svelte"
-    import type { Show, SlideData } from "../../../types/Show"
-    import { outputs, styles } from "../../stores"
+    import { activeShow, cachedShowsData, outLocked, outputs, showsCache, styles } from "../../stores"
     import { getActiveOutputs, getResolution, setOutput } from "../helpers/output"
+    import { getCachedShow } from "../helpers/show"
     import { clearBackground, clearSlide } from "../output/clear"
     import Output from "../output/Output.svelte"
     import { getChurchPreview } from "./churchPreview"
+    import { churchPreviewMode, churchSelection, churchTakeRequest } from "./churchWorkspace"
 
-    export let showId: string
-    export let layout: string
-    export let index: number | null
-    export let slides: SlideData[]
-    export let show: Show
-    export let previewMode = true
-    export let locked = false
-
-    const dispatch = createEventDispatcher<{ take: void; select: number }>()
-    $: outputId = getActiveOutputs($outputs, true, false, true)[0] || ""
+    $: showId = $activeShow && (!$activeShow.type || $activeShow.type === "show") ? $activeShow.id : ""
+    $: show = $showsCache[showId]
+    $: layout = show?.settings?.activeLayout || ""
+    $: slides = show ? getCachedShow(showId, layout, $cachedShowsData)?.layout || [] : []
+    $: index = $churchSelection?.showId === showId && $churchSelection?.layout === layout ? $churchSelection.index : null
+    $: outputId = getActiveOutputs($outputs, true, false, true).find((id) => !$outputs[id]?.stageOutput) || ""
     $: resolution = getResolution(null, [$outputs, $styles], false, outputId)
     $: liveIds = getActiveOutputs($outputs, true, false, true).filter((id) => !$outputs[id]?.stageOutput)
     $: blackout = liveIds.length > 0 && liveIds.every((id) => !!$outputs[id]?.out?.blackout)
-    $: preview = index === null ? null : getChurchPreview(index, slides, show, showId, layout)
+    $: preview = index !== null && show ? getChurchPreview(index, slides, show, showId, layout) : null
 
     function move(direction: number) {
         const next = index === null ? 0 : index + direction
-        if (next >= 0 && next < slides.length) dispatch("select", next)
+        if (showId && next >= 0 && next < slides.length) churchSelection.set({ showId, layout, index: next })
+    }
+
+    function take() {
+        if (!$outLocked && $churchPreviewMode && index !== null && slides[index]) churchTakeRequest.set({ showId, layout, index })
     }
 
     function toggleBlackout() {
-        if (locked) return
+        if ($outLocked) return
         liveIds.forEach((id) => setOutput("blackout", !blackout, false, id))
     }
 </script>
 
-<section class="operator" aria-label="Church Pro slide preview">
-    <div class="monitor" style="aspect-ratio: {resolution.width} / {resolution.height};">
-        {#if preview && outputId}
-            <Output {outputId} outOverride={preview} mirror preview style="width: 100%;" />
-        {:else}
-            <span>Select a slide</span>
-        {/if}
-    </div>
-    <div class="controls">
-        <div class="heading"><span class="dot" /> PREVIEW <span class="count">{index === null ? "No slide selected" : `Slide ${index + 1} of ${slides.length}`}</span></div>
-        <div class="buttons">
-            <button on:click={() => move(-1)} disabled={!previewMode || index === null || index <= 0} aria-label="Previous preview slide">‹</button>
-            <button on:click={() => move(1)} disabled={!previewMode || index === slides.length - 1} aria-label="Next preview slide">›</button>
-            <button class="take" disabled={!previewMode || index === null || locked} on:click={() => dispatch("take")}>Take live</button>
+{#if show && slides.length}
+    <section class="operator" aria-label="Slide preview and live controls">
+        <div class="heading"><span class="dot" /> PREVIEW <span class="count">{index === null ? "Select a slide" : (index + 1) + " / " + slides.length}</span></div>
+        <div class="monitor" style="aspect-ratio: {resolution.width} / {resolution.height};">
+            {#if preview && outputId}
+                <Output {outputId} outOverride={preview} mirror preview style="width: 100%;" />
+            {:else}
+                <span>Select a slide to preview</span>
+            {/if}
         </div>
-        <div class="buttons live-controls" aria-label="Live output controls">
-            <button disabled={locked} on:click={() => clearSlide()}>Clear slide</button>
-            <button disabled={locked} on:click={() => clearBackground()}>Background off</button>
-            <button class:engaged={blackout} disabled={locked || !liveIds.length} aria-pressed={blackout} on:click={toggleBlackout}>{blackout ? "Restore output" : "Blackout"}</button>
+        <div class="transport">
+            <button on:click={() => move(-1)} disabled={!$churchPreviewMode || index === null || index <= 0} aria-label="Previous preview slide">‹</button>
+            <button on:click={() => move(1)} disabled={!$churchPreviewMode || index === slides.length - 1} aria-label="Next preview slide">›</button>
+            <button class="take" disabled={!$churchPreviewMode || index === null || $outLocked} on:click={take}>Take live</button>
         </div>
-        <label><input type="checkbox" bind:checked={previewMode} /> Preview mode</label>
-        <small>{previewMode ? "Select a slide, then take it live." : "Click a slide to send it live."}</small>
-    </div>
-</section>
+        <div class="live-controls" aria-label="Live output controls">
+            <button disabled={$outLocked} on:click={() => clearSlide()}>Clear slide</button>
+            <button disabled={$outLocked} on:click={() => clearBackground()}>Background off</button>
+            <button class:engaged={blackout} disabled={$outLocked || !liveIds.length} aria-pressed={blackout} on:click={toggleBlackout}>{blackout ? "Restore" : "Blackout"}</button>
+        </div>
+        <label><input type="checkbox" bind:checked={$churchPreviewMode} /> Preview mode</label>
+    </section>
+{/if}
 
 <style>
     .operator {
         display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 14px;
-        padding: 10px 14px;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
         flex: 0 0 auto;
         background: #171b24;
         border-bottom: 1px solid #363d4b;
         color: #eef1f7;
     }
-    .monitor {
-        width: clamp(125px, 23%, 220px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        background: #090b10;
-        border: 1px solid #465267;
-        border-radius: 5px;
-        font-size: 0.8rem;
-        color: #a9b3c4;
-    }
-    .controls { display: flex; flex-direction: column; gap: 5px; }
-    .heading { display: flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.09em; color: #a8caff; }
+    .heading { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; color: #a8caff; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #79adff; }
-    .count { color: #aab4c4; font-weight: 400; letter-spacing: normal; }
-    .buttons { display: flex; gap: 5px; }
-    button { border: 1px solid #465267; border-radius: 5px; padding: 4px 12px; color: inherit; background: #262d3b; cursor: pointer; }
+    .count { margin-left: auto; color: #aab4c4; font-weight: 400; letter-spacing: normal; }
+    .monitor { width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #090b10; border: 1px solid #465267; border-radius: 5px; font-size: 0.8rem; color: #a9b3c4; }
+    .transport, .live-controls { display: flex; gap: 5px; }
+    .live-controls { flex-wrap: wrap; }
+    button { border: 1px solid #465267; border-radius: 5px; padding: 5px 8px; color: inherit; background: #262d3b; cursor: pointer; font-size: 0.76rem; }
     button:hover:not(:disabled) { filter: brightness(1.2); }
     button:disabled { opacity: 0.45; cursor: default; }
-    button.take { background: #b52d62; border-color: #e04a83; font-weight: 600; }
+    .transport button { font-size: 1rem; min-width: 32px; }
+    button.take { flex: 1; background: #b52d62; border-color: #e04a83; font-weight: 700; }
     button.engaged { background: #a72835; border-color: #e35965; }
-    .live-controls { flex-wrap: wrap; }
-    .live-controls button { font-size: 0.72rem; padding: 3px 7px; }
     label { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; cursor: pointer; }
     input { accent-color: #e04a83; }
-    small { color: #aab4c4; font-size: 0.73rem; }
 </style>
