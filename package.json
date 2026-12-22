@@ -3,8 +3,8 @@
     "version": "1.6.9-beta.1",
     "private": true,
     "main": "build/electron/index.js",
-    "description": "Show song lyrics and more for free!",
-    "repository": "git@github.com:ChurchApps/FreeShow.git",
+    "description": "FreeShow Church Pro church presentation workspace",
+    "repository": "https://github.com/TTUS8907508605439686/FreeShow-pro.git",
     "author": "ChurchApps <support@livecs.org>",
     "license": "GPL-3.0",
     "engines": {
@@ -36,6 +36,7 @@
         "build:servers:prod": "cross-env NODE_ENV=production node scripts/vite/createServerFiles.js",
         "build:servers:dev": "cross-env NODE_ENV=development node scripts/vite/createServerFiles.js",
         "build:electron:prod": "cross-env NODE_ENV=production tsc --p config/typescript/tsconfig.electron.prod.json",
+        "build:church-installer": "npm run build && electron-builder --config config/building/electron-builder.church-pro.yaml --win nsis --x64 --publish never",
         "---RELEASE---": "",
         "prerelease": "npm run build",
         "release": "electron-builder --config config/building/electron-builder.yaml --publish always",

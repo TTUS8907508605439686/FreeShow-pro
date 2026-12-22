@@ -76,6 +76,7 @@ export interface StreamStats {
 }
 
 export interface OutData {
+    blackout?: boolean
     refresh?: number
     background?: null | OutBackground
     slide?: null | OutSlide

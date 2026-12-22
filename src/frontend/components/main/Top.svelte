@@ -101,7 +101,10 @@
             <div class="unsaved" />
         {/if}
         <!-- logo -->
-        <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;font-size: 1.8em;">FreeShow</h1>
+        <div class="church-brand">
+            <img src="./import-logos/freeshow.webp" alt="" draggable="false" />
+            <div><strong>FreeShow</strong><span>CHURCH PRO</span></div>
+        </div>
         <!-- <div class="logo">
             <img style="height: 35px;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
             <h1 style="color: var(--text);font-size: 1.7em;">FreeShow</h1>
@@ -159,6 +162,17 @@
 </div>
 
 <style>
+    .church-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 3px 10px;
+    }
+    .church-brand img { width: 28px; height: 28px; object-fit: contain; }
+    .church-brand strong { display: block; font-size: 1.25em; line-height: 1; }
+    .church-brand span { display: block; font-size: 0.58em; letter-spacing: 0.15em; color: #f184b8; font-weight: 700; }
     .top {
         position: relative;
         display: flex;

@@ -11,6 +11,7 @@
     import Preview from "./components/output/preview/Preview.svelte"
     import SettingsTabs from "./components/settings/SettingsTabs.svelte"
     import Projects from "./components/show/Projects.svelte"
+    import ChurchStarters from "./components/show/ChurchStarters.svelte"
     import Show from "./components/show/Show.svelte"
     import ShowTools from "./components/show/ShowTools.svelte"
     import StageLayouts from "./components/stage/StageLayouts.svelte"
@@ -41,6 +42,7 @@
         <Resizeable id="leftPanel">
             <div class="left">
                 {#if page === "show"}
+                    {#if !$focusMode}<ChurchStarters />{/if}
                     {#key $activeProfile}
                         <Projects />
                     {/key}
@@ -76,6 +78,9 @@
 
         <Resizeable id="rightPanel" let:width side="right">
             <div class="right" class:row={width > DEFAULT_WIDTH * 1.8}>
+                {#if page === "show" && !$focusMode}
+                    <div class="live-heading"><span /> LIVE OUTPUT <small>Output monitors</small></div>
+                {/if}
                 <Preview />
                 {#if page === "show"}
                     {#if $activeShow && ($activeShow.type === "show" || $activeShow.type === undefined) && !$focusMode}
@@ -133,6 +138,21 @@
 </div>
 
 <style>
+    .live-heading {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 12px;
+        background: #171b24;
+        border-bottom: 1px solid #363d4b;
+        color: #ff8b98;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        flex: 0 0 auto;
+    }
+    .live-heading span { width: 8px; height: 8px; border-radius: 50%; background: #ed5669; }
+    .live-heading small { color: #aab4c4; font-weight: 400; letter-spacing: normal; }
     .column,
     .row {
         display: flex;

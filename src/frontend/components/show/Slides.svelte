@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
+    import ChurchPreview from "./ChurchPreview.svelte"
     import { activeEdit, activeFocus, activePage, activePopup, alertMessage, cachedShowsData, categories, focusMode, groups, lessonsLoaded, notFound, outLocked, outputs, outputSlideCache, showsCache, slidesOptions, special, templates } from "../../stores"
     import { hasNewerUpdate, wait } from "../../utils/common"
     import { getAccess } from "../../utils/profile"
@@ -91,6 +92,32 @@
             const slideElems = scrollElem?.querySelectorAll(".grid > .main")
             offset = ((slideElems?.[index] as HTMLElement)?.offsetTop || 5) - 5
         }
+    }
+
+    let previewMode = true
+    let previewIndex: number | null = null
+    let previewContext = ""
+    $: resetPreview(showId, activeLayout)
+    function resetPreview(id: string, layout: string) {
+        const context = `${id}:${layout || ""}`
+        if (context !== previewContext) {
+            previewContext = context
+            previewIndex = null
+        }
+    }
+
+    function selectSlide(e: any, index: number) {
+        if ($outLocked || e.ctrlKey || e.metaKey || e.shiftKey) return
+        if (previewMode && !$focusMode && !e.altKey) {
+            previewIndex = index
+            return
+        }
+        slideClick(e, index)
+    }
+
+    function takePreview() {
+        if (previewIndex === null || !layoutSlides[previewIndex] || $outLocked) return
+        slideClick({ ctrlKey: false, metaKey: false, shiftKey: false, altKey: false }, previewIndex)
     }
 
     let nextScrollTimeout: NodeJS.Timeout | null = null
@@ -500,6 +527,9 @@
 <svelte:window on:keydown={keydown} on:keyup={keyup} on:mousedown={keyup} on:blur={blurred} />
 
 <div class="main" class:padding={!$focusMode} style="display: contents;">
+    {#if !$focusMode && currentShow && layoutSlides.length}
+        <ChurchPreview {showId} layout={activeLayout} index={previewIndex} slides={layoutSlides} show={currentShow} bind:previewMode locked={$outLocked} on:take={takePreview} on:select={(e) => (previewIndex = e.detail)} />
+    {/if}
     <Autoscroll class={$focusMode || isLocked ? "" : "context #shows__close"} {offset} disabled={disableAutoScroll} {shouldSkipSmooth} bind:scrollElem style="display: flex;">
         <DropArea id="all_slides" selectChildren>
             <DropArea id="slides" hoverTimeout={0} selectChildren>
@@ -527,10 +557,10 @@
 
                                 {#if hasMounted && (loaded || i < lazyLoader)}
                                     {#if currentSlide && (mode === "grid" || mode === "groups" || mode === "grouped" || !slide.disabled) && (mode !== "groups" || currentSlide.group !== null || activeSlides[i] !== undefined)}
-                                        <Slide {showId} slide={currentSlide} show={currentShow} {layoutSlides} layoutSlide={slide} index={i} color={slide.color} output={activeSlides[i]} active={activeSlides[i] !== undefined} {endIndex} list={!gridMode} columns={$slidesOptions.columns} icons {altKeyPressed} disableThumbnails={isLessons && !loaded} centerPreview on:click={(e) => slideClick(e, i)} />
+                                        <Slide {showId} slide={currentSlide} show={currentShow} {layoutSlides} layoutSlide={slide} index={i} color={slide.color} output={activeSlides[i]} active={activeSlides[i] !== undefined} focused={previewMode && !$focusMode && previewIndex === i} {endIndex} list={!gridMode} columns={$slidesOptions.columns} icons {altKeyPressed} disableThumbnails={isLessons && !loaded} centerPreview on:click={(e) => selectSlide(e, i)} />
                                     {/if}
                                 {:else}
-                                    <SkeletonSlide slide={currentSlide} index={i} color={slide.color} columns={$slidesOptions.columns} active={activeSlides[i] !== undefined} on:click={(e) => slideClick(e, i)} />
+                                    <SkeletonSlide slide={currentSlide} index={i} color={slide.color} columns={$slidesOptions.columns} active={activeSlides[i] !== undefined} on:click={(e) => selectSlide(e, i)} />
                                 {/if}
                             {/each}
                         {:else if $focusMode}

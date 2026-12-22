@@ -1,0 +1,10 @@
+extends: config/building/electron-builder.local.yaml
+win:
+    target:
+        - target: nsis
+          arch:
+              - x64
+    azureSignOptions: null
+nsis:
+    oneClick: false
+    allowToChangeInstallationDirectory: true
