@@ -27,7 +27,6 @@
     onMount(() => {
         setTimeout(() => {
             width = $resized[id] ?? defaultWidth
-            if (id === "rightPanel" && width === 290 && defaultWidth > 290) width = defaultWidth
             // reset to default if closed on startup
             if ((id === "leftPanel" || id === "rightPanel") && width <= handleWidth) width = defaultWidth
             loaded = true

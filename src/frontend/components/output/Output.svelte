@@ -405,8 +405,7 @@
     }
 </script>
 
-<Zoomed id={outputId} background={out.blackout ? "#000000" : backgroundColor} checkered={!out.blackout && (preview || mirror) && backgroundColor === "transparent"} backgroundDuration={out.blackout || layerSwitching || transitions.media?.type === "none" ? 0 : (transitions.media?.duration ?? 800)} align={alignPosition} center {style} {resolution} styleIdOverride={styleId} {mirror} {drawZoom} {cropping} bind:ratio>
-    {#if !out.blackout}
+<Zoomed id={outputId} background={backgroundColor} checkered={(preview || mirror) && backgroundColor === "transparent"} backgroundDuration={layerSwitching || transitions.media?.type === "none" ? 0 : (transitions.media?.duration ?? 800)} align={alignPosition} center {style} {resolution} styleIdOverride={styleId} {mirror} {drawZoom} {cropping} bind:ratio>
     <!-- always show style background (behind other backgrounds) -->
     {#if styleBackground && actualSlide?.type !== "pdf"}
         <Background data={styleBackgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} mirror />
@@ -483,7 +482,6 @@
         <Draw />
     {/if}
 
-    {/if}
     {#if !mirror && !preview}
         <RepaintTick {outputId} />
     {/if}

@@ -10,28 +10,17 @@
     import Top from "./components/main/Top.svelte"
     import Preview from "./components/output/preview/Preview.svelte"
     import SettingsTabs from "./components/settings/SettingsTabs.svelte"
-    import Projects from "./components/show/Projects.svelte"
-    import ChurchStarters from "./components/show/ChurchStarters.svelte"
-    import { getActiveOutputs, setOutput } from "./components/helpers/output"
-    import StreamStudio from "./components/stream/StreamStudio.svelte"
+    import PresentationSidebar from "./components/show/PresentationSidebar.svelte"
     import Show from "./components/show/Show.svelte"
     import ShowTools from "./components/show/ShowTools.svelte"
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
     import Timeline from "./components/timeline/Timeline.svelte"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, os, outLocked, outputs, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
 
     $: page = $activePage
     $: isWindows = !$currentWindow && $os.platform === "win32"
-    let streamStudioOpen = false
-    $: audienceIds = getActiveOutputs($outputs, true, false, true).filter((id) => !$outputs[id]?.stageOutput)
-    $: blackout = audienceIds.length > 0 && audienceIds.every((id) => !!$outputs[id]?.out?.blackout)
-
-    function toggleBlackout() {
-        if ($outLocked) return
-        audienceIds.forEach((id) => setOutput("blackout", !blackout, false, id))
-    }
 
     let previousId = ""
     $: if ($activeShow?.id !== previousId) showOpened()
@@ -52,10 +41,7 @@
         <Resizeable id="leftPanel">
             <div class="left">
                 {#if page === "show"}
-                    {#if !$focusMode}<ChurchStarters />{/if}
-                    {#key $activeProfile}
-                        <Projects />
-                    {/key}
+                    {#key $activeProfile}<PresentationSidebar />{/key}
                 {:else if page === "edit"}
                     <Navigation />
                 {:else if page === "stage"}
@@ -68,8 +54,11 @@
             </div>
         </Resizeable>
 
-        <div class="center">
+        <div class="center" class:presentation-center={page === "show" && !$focusMode}>
             {#if page === "show"}
+                {#if !$focusMode && $activeShow && ($activeShow.type || "show") === "show"}
+                    <div class="workspace-heading"><span>Slides</span><small>{$showsCache[$activeShow.id]?.name || ""}</small></div>
+                {/if}
                 {#if $focusMode}
                     <LazyLoad component={() => import("./components/show/focus/FocusMode.svelte")} show={$focusMode} />
                 {:else}
@@ -86,12 +75,9 @@
             {/if}
         </div>
 
-        <Resizeable id="rightPanel" defaultWidth={340} let:width side="right">
-            <div class="right" class:row={page !== "show" && width > DEFAULT_WIDTH * 1.8} class:show-workspace={page === "show"}>
-                {#if page === "show" && !$focusMode}
-                    <button class="stream-launch" on:click={() => (streamStudioOpen = true)}>● Stream setup</button>
-                    <div class="live-heading"><span /> LIVE OUTPUT <button class="blackout" disabled={$outLocked || !audienceIds.length} aria-pressed={blackout} on:click={toggleBlackout}>{blackout ? "Restore" : "Blackout"}</button></div>
-                {/if}
+        <Resizeable id="rightPanel" let:width side="right">
+            <div class="right" class:row={page !== "show" && width > DEFAULT_WIDTH * 1.8} class:output-workspace={page === "show" && !$focusMode}>
+                {#if page === "show" && !$focusMode}<div class="workspace-heading output-heading"><span>Live output</span><small>Monitors &amp; controls</small></div>{/if}
                 <Preview />
                 {#if page === "show"}
                     {#if $activeShow && ($activeShow.type === "show" || $activeShow.type === undefined) && !$focusMode}
@@ -146,41 +132,9 @@
     {/if}
 
     <Tipbar />
-    {#if streamStudioOpen}
-        <StreamStudio on:close={() => (streamStudioOpen = false)} />
-    {/if}
 </div>
 
 <style>
-    .stream-launch {
-        margin: 8px 10px;
-        padding: 8px 10px;
-        border: 1px solid #465267;
-        background: #262d3b;
-        border-radius: 5px;
-        color: #eef1f7;
-        cursor: pointer;
-        flex: 0 0 auto;
-        text-align: start;
-    }
-    .stream-launch:hover { background: #333e50; }
-    .live-heading {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        padding: 10px 12px;
-        background: #171b24;
-        border-bottom: 1px solid #363d4b;
-        color: #ff8b98;
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.09em;
-        flex: 0 0 auto;
-    }
-    .live-heading span { width: 8px; height: 8px; border-radius: 50%; background: #ed5669; }
-    .blackout { margin-inline-start: auto; padding: 4px 8px; border: 1px solid #465267; border-radius: 4px; background: #262d3b; color: #eef1f7; cursor: pointer; letter-spacing: normal; }
-    .blackout[aria-pressed="true"] { background: #a72835; }
-    .blackout:disabled { opacity: 0.45; cursor: default; }
     .column,
     .row {
         display: flex;
@@ -209,6 +163,31 @@
         scroll-behavior: smooth;
     }
 
+    .workspace-heading {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 36px;
+        padding: 0 12px;
+        background: var(--primary-darkest);
+        border-bottom: 1px solid var(--primary-lighter);
+        color: var(--text);
+        font-size: 0.85rem;
+        font-weight: 650;
+        flex: 0 0 auto;
+    }
+    .workspace-heading small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; opacity: 0.62; }
+    .center.presentation-center { display: flex; flex-direction: column; }
+    .presentation-center :global(.double) { flex: 1; min-height: 0; height: auto; }
+    .output-workspace { justify-content: flex-start; overflow-y: auto; }
+    .output-workspace :global(#previewArea) { flex: 0 0 auto; width: 100%; min-width: 0; }
+    .output-heading { border-bottom-color: var(--secondary); }
+    .row > :global(#leftPanel), .row > :global(#rightPanel) { flex: 0 0 auto; }
+    @media (max-width: 1100px) {
+        .row > :global(#leftPanel) { max-width: 24vw; }
+        .row > :global(#rightPanel) { max-width: 28vw; }
+    }
+
     .left,
     .right {
         position: relative;
@@ -222,9 +201,6 @@
     .right.row {
         flex-direction: row-reverse;
     }
-    .row > :global(#leftPanel), .row > :global(#rightPanel) { flex: 0 0 auto; }
-    .right.show-workspace { justify-content: flex-start; overflow-y: auto; }
-    .right.show-workspace :global(#previewArea) { flex: 0 0 auto; min-width: 0; width: 100%; }
 
     .right :global(.border) {
         border-top: 2px solid var(--primary-lighter);
@@ -238,9 +214,5 @@
     .right.row :global(.textfield .picker) {
         left: unset !important;
         right: 0;
-    }
-    @media (max-width: 1100px) {
-        .row > :global(#leftPanel) { max-width: 24vw; }
-        .row > :global(#rightPanel) { max-width: 34vw; }
     }
 </style>

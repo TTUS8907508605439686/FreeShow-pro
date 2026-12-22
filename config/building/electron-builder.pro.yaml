@@ -1,4 +1,7 @@
 extends: config/building/electron-builder.local.yaml
+appId: app.freeshow.pro
+productName: FreeShow Pro
+artifactName: FreeShow-Pro-${version}-${arch}.${ext}
 win:
     target:
         - target: nsis
