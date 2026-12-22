@@ -5,20 +5,17 @@ FreeShow Church Pro is a church production workspace built on FreeShow. It retai
 ## Operator workflow
 
 1. Open a service project or create an editable show using **Church starters** in the left sidebar. Worship, sermon, announcement and speaker introduction starters can be edited and reused.
-2. Select a slide in the center to prepare it in **Preview**. Select **Take live** to send it through the normal FreeShow output and slide-action workflow. Preview mode does not execute slide actions.
-3. Turn off **Preview mode** for the original one-click live behavior. Existing FreeShow keyboard shortcuts continue to control live output.
-4. Use **Clear slide**, **Background off**, or **Blackout** for the active audience outputs. **Restore output** removes blackout and reveals the current output content. Stage outputs are excluded from blackout.
-5. Configure audience, stage and stream outputs in FreeShow’s display settings. Use the template and media drawers for reusable styles and backgrounds. The speaker starter uses a lower-third layout that can be customized for a stream output.
+2. Click a slide to send it live using the original FreeShow controls. The original output monitors remain in the right sidebar.
+3. Use the FreeShow clear controls or **Blackout** for the active audience outputs. **Restore** reveals the current output content. Stage outputs are excluded from blackout.
+4. Configure audience, stage and stream outputs in FreeShow’s display settings. Use the template and media drawers for reusable styles and backgrounds.
 
-The preview resolves slide and inherited media backgrounds. Actions that change overlays, timers, audio or other live state run when the slide is taken. A lower third needs a suitable transparent or composited stream output configured in FreeShow.
+## Guided stream setup
 
-## Streaming and OBS
+Open **Stream setup** in the right sidebar. Choose OBS Studio or direct streaming, select a quality preset, and follow the final step to create the output template. Creating a template does not start a broadcast.
 
-Open **Stream studio** above the preview. For a direct broadcast, enter your platform’s RTMP or RTMPS server URL and stream key, choose a resolution, frame rate and bitrate, then save or start the stream. Check the output’s audio routing and platform preview before broadcasting. The first stream may require FFmpeg.
+For OBS, the wizard creates or updates an **OBS Program** output window. Keep it open and unminimized. In OBS, add a Window Capture source for that window, fit it to the canvas, and set the video resolution and frame rate in OBS settings. Add your microphone or mixer as an Audio Input Capture source. Enter your platform details in **Settings → Stream**, then start streaming in OBS when ready.
 
-For OBS, open the **OBS guide** tab and create the **OBS Program** window. Add it as a Window Capture source in OBS, fit it to the canvas, and add your microphone or mixer as an Audio Input Capture source. Enter your platform details in OBS under **Settings → Stream**, then start streaming in OBS. Keep the program window open and unminimized.
-
-Preview and Take live are grouped above the live output monitors in the right sidebar. Drag the sidebar edge to resize it. Turn off Preview mode for direct slide switching.
+For direct streaming, enter the server URL and stream key from your platform. The wizard saves a **Church Stream** output. Check audio routing and the platform preview before selecting **Start stream**. Direct streaming may require FFmpeg on first use. Stream keys are saved with the output configuration.
 
 ## Windows x64 build
 

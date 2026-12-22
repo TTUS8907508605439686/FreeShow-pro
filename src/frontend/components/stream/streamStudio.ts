@@ -6,3 +6,9 @@ export function isStreamAddress(value: string): boolean {
         return false
     }
 }
+
+export function getQualitySettings(preset: string) {
+    if (preset === "720-30") return { height: 720, fps: 30, bitrate: 3500 }
+    if (preset === "1080-60") return { height: 1080, fps: 60, bitrate: 9000 }
+    return { height: 1080, fps: 30, bitrate: 6000 }
+}

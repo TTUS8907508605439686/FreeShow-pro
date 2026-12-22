@@ -12,19 +12,26 @@
     import SettingsTabs from "./components/settings/SettingsTabs.svelte"
     import Projects from "./components/show/Projects.svelte"
     import ChurchStarters from "./components/show/ChurchStarters.svelte"
-    import ChurchPreview from "./components/show/ChurchPreview.svelte"
+    import { getActiveOutputs, setOutput } from "./components/helpers/output"
     import StreamStudio from "./components/stream/StreamStudio.svelte"
     import Show from "./components/show/Show.svelte"
     import ShowTools from "./components/show/ShowTools.svelte"
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
     import Timeline from "./components/timeline/Timeline.svelte"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, os, outLocked, outputs, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
 
     $: page = $activePage
     $: isWindows = !$currentWindow && $os.platform === "win32"
     let streamStudioOpen = false
+    $: audienceIds = getActiveOutputs($outputs, true, false, true).filter((id) => !$outputs[id]?.stageOutput)
+    $: blackout = audienceIds.length > 0 && audienceIds.every((id) => !!$outputs[id]?.out?.blackout)
+
+    function toggleBlackout() {
+        if ($outLocked) return
+        audienceIds.forEach((id) => setOutput("blackout", !blackout, false, id))
+    }
 
     let previousId = ""
     $: if ($activeShow?.id !== previousId) showOpened()
@@ -82,9 +89,8 @@
         <Resizeable id="rightPanel" defaultWidth={340} let:width side="right">
             <div class="right" class:row={page !== "show" && width > DEFAULT_WIDTH * 1.8} class:show-workspace={page === "show"}>
                 {#if page === "show" && !$focusMode}
-                    <button class="stream-launch" on:click={() => (streamStudioOpen = true)}>● Stream studio</button>
-                    <ChurchPreview />
-                    <div class="live-heading"><span /> LIVE OUTPUT <small>Output monitors</small></div>
+                    <button class="stream-launch" on:click={() => (streamStudioOpen = true)}>● Stream setup</button>
+                    <div class="live-heading"><span /> LIVE OUTPUT <button class="blackout" disabled={$outLocked || !audienceIds.length} aria-pressed={blackout} on:click={toggleBlackout}>{blackout ? "Restore" : "Blackout"}</button></div>
                 {/if}
                 <Preview />
                 {#if page === "show"}
@@ -172,7 +178,9 @@
         flex: 0 0 auto;
     }
     .live-heading span { width: 8px; height: 8px; border-radius: 50%; background: #ed5669; }
-    .live-heading small { color: #aab4c4; font-weight: 400; letter-spacing: normal; }
+    .blackout { margin-inline-start: auto; padding: 4px 8px; border: 1px solid #465267; border-radius: 4px; background: #262d3b; color: #eef1f7; cursor: pointer; letter-spacing: normal; }
+    .blackout[aria-pressed="true"] { background: #a72835; }
+    .blackout:disabled { opacity: 0.45; cursor: default; }
     .column,
     .row {
         display: flex;
